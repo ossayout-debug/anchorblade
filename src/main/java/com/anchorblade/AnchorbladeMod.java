@@ -15,6 +15,10 @@ public class AnchorbladeMod implements ModInitializer {
 	public static final ResourceKey<Enchantment> REELING =
 			ResourceKey.create(Registries.ENCHANTMENT, id("reeling"));
 
+	/** Data-driven enchantment (see data/anchorblade/enchantment/maelstrom.json). Behaviour is implemented in AnchorbladeEntity. */
+	public static final ResourceKey<Enchantment> MAELSTROM =
+			ResourceKey.create(Registries.ENCHANTMENT, id("maelstrom"));
+
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}

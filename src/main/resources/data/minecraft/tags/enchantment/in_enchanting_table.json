@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "anchorblade:reeling"
+    "anchorblade:reeling",
+    "anchorblade:maelstrom"
   ]
 }

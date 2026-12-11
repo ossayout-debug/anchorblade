@@ -17,7 +17,7 @@ public final class ModEntityTypes {
 			EntityType.Builder.<AnchorbladeEntity>of(AnchorbladeEntity::new, MobCategory.MISC)
 					.sized(0.5F, 0.5F)
 					.clientTrackingRange(4)
-					.updateInterval(10)
+					.updateInterval(1)
 					.build(ANCHORBLADE_KEY)
 	);
 
