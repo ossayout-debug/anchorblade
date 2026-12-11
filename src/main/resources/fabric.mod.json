@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "anchorblade",
+  "version": "${version}",
+  "name": "Anchorblade",
+  "description": "A heavy anchor you can throw for huge knockback, shockwave-jump with, or mine with like a netherite pickaxe. Enchant it with Reeling to turn it into a grapple.",
+  "authors": [
+    "You"
+  ],
+  "license": "MIT",
+  "icon": "assets/anchorblade/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.anchorblade.AnchorbladeMod"
+    ],
+    "client": [
+      "com.anchorblade.client.AnchorbladeClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
