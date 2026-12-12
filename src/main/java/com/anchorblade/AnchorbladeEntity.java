@@ -37,14 +37,16 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The thrown Anchorblade.
  *
- * - Flies with a glowing trail and a chain of particles back to the thrower.
+ * Flow: FLYING -> (hit) -> RETURNING -> caught back into your inventory, like Mjolnir.
+ *
+ * - Flies with a bright trail and a chain of particles back to the thrower.
  * - Hits an entity: damage + a big shove along the flight direction.
  * - Hits a block: shockwave that knocks back every living entity in a radius (including the thrower,
  *   so throwing it at your own feet launches you - "pogo jumping").
- * - Reeling: no shove/shockwave; instead it pulls the hit entity to you, or pulls you to the block (grapple).
+ * - Reeling: entity hit = damage, then the creature is dragged to you. Block hit = the anchor sticks and
+ *   you are hauled all the way to it (sneak to let go early).
  * - Maelstrom: hooks the hit creature, swings it around you for 2 seconds, then hurls it about 15 blocks
  *   in the direction you are looking for 10 damage (5 hearts). 60 second cooldown per player.
- * - Afterwards the item returns to the thrower's inventory (or drops if that's impossible).
  */
 public class AnchorbladeEntity extends ThrowableItemProjectile {
 	// ---- Throw / hit tuning
@@ -52,28 +54,53 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 	private static final double DIRECT_KNOCKBACK = 1.6D;
 	private static final double SHOCKWAVE_RADIUS = 3.5D;
 	private static final double SHOCKWAVE_STRENGTH = 1.5D;
-	private static final double REEL_STRENGTH = 1.7D;
-	private static final int MAX_FLIGHT_TICKS = 80;
+	private static final int MAX_FLIGHT_TICKS = 60;
+
+	// ---- Return flight (Mjolnir style)
+	private static final int MAX_RETURN_TICKS = 100;
+	private static final double RETURN_START_SPEED = 0.9D;
+	private static final double RETURN_ACCELERATION = 0.15D;
+	private static final double RETURN_MAX_SPEED = 2.4D;
+
+	// ---- Reeling tuning
+	private static final int REEL_SELF_MAX_TICKS = 80;          // longest haul to a block (4 seconds)
+	private static final double REEL_SELF_MAX_SPEED = 1.25D;
+	private static final double REEL_SELF_ARRIVE_DISTANCE = 2.0D;
+	private static final int REEL_TARGET_MAX_TICKS = 40;
+	private static final double REEL_TARGET_MAX_SPEED = 1.2D;
+	private static final double REEL_TARGET_ARRIVE_DISTANCE = 1.2D;
 
 	// ---- Maelstrom tuning
-	private static final int WHIRL_TICKS = 40;                 // 2 seconds of spinning
-	private static final double WHIRL_REVOLUTIONS = 3.0D;      // full circles during the spin
-	private static final double WHIRL_RADIUS = 2.6D;           // how far from you the victim orbits
-	private static final float WHIRL_DAMAGE = 10.0F;           // 10 health = 5 hearts
+	private static final int WHIRL_TICKS = 40;                  // 2 seconds of spinning
+	private static final double WHIRL_REVOLUTIONS = 3.0D;       // full circles during the spin
+	private static final double WHIRL_RADIUS = 2.6D;            // how far from you the victim orbits
+	private static final float WHIRL_DAMAGE = 10.0F;            // 10 health = 5 hearts
 	private static final long WHIRL_COOLDOWN_TICKS = 20L * 60L; // 60 seconds
 	// Launch speed worked out for roughly 15 blocks of travel on flat ground (vanilla air drag + gravity).
 	private static final double FLING_HORIZONTAL = 1.57D;
 	private static final double FLING_VERTICAL = 0.73D;
 
 	// ---- Trail look
-	private static final DustParticleOptions CHAIN_PARTICLE = new DustParticleOptions(0x9AA4AE, 0.55F);
+	private static final DustParticleOptions CHAIN_PARTICLE = new DustParticleOptions(0xBFE9F2, 1.0F);
 
 	/** Per-player time (game ticks) at which Maelstrom is ready again. */
 	private static final Map<UUID, Long> MAELSTROM_READY_AT = new ConcurrentHashMap<>();
 
-	// Server-side only state for an active Maelstrom spin.
-	private Entity whirlTarget;
-	private int whirlTicks;
+	private enum Mode {
+		FLYING,
+		WHIRLING,
+		REELING_SELF,
+		REELING_TARGET,
+		RETURNING
+	}
+
+	// Server-side only state.
+	private Mode mode = Mode.FLYING;
+	private int modeTicks;
+	private Entity grabbed;      // creature being whirled / reeled in
+	private Vec3 anchorPoint;    // block position we are hauling the thrower towards
+	private double lastReelDistance;
+	private int reelStuckTicks;
 
 	public AnchorbladeEntity(EntityType<? extends ThrowableItemProjectile> type, Level level) {
 		super(type, level);
@@ -96,37 +123,46 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 
 	@Override
 	public void tick() {
-		// While spinning a victim we drive the anchor ourselves instead of flying.
-		if (whirlTarget != null) {
-			if (level() instanceof ServerLevel server) {
-				tickWhirl(server);
-			}
+		if (!(level() instanceof ServerLevel server)) {
+			super.tick(); // client: normal projectile prediction, the server drives everything else
 			return;
 		}
 
-		super.tick();
-
-		if (level() instanceof ServerLevel server && !isRemoved()) {
-			if (tickCount > MAX_FLIGHT_TICKS) {
-				// Don't let a missed throw fly forever.
-				giveBack(server, position());
-				discard();
-				return;
-			}
-			flightTrail(server);
+		switch (mode) {
+			case FLYING -> tickFlying(server);
+			case WHIRLING -> tickWhirl(server);
+			case REELING_SELF -> tickReelSelf(server);
+			case REELING_TARGET -> tickReelTarget(server);
+			case RETURNING -> tickReturning(server);
 		}
+	}
+
+	private void tickFlying(ServerLevel server) {
+		super.tick();
+		if (isRemoved() || mode != Mode.FLYING) {
+			return; // a hit during super.tick() may have changed our mode
+		}
+		if (tickCount > MAX_FLIGHT_TICKS) {
+			startReturn();
+			return;
+		}
+		flightTrail(server);
 	}
 
 	private void flightTrail(ServerLevel server) {
 		Vec3 here = position().add(0, 0.25, 0);
-		server.sendParticles(ParticleTypes.ENCHANTED_HIT, here.x, here.y, here.z, 2, 0.08, 0.08, 0.08, 0.0);
-		server.sendParticles(ParticleTypes.CLOUD, here.x, here.y, here.z, 1, 0.02, 0.02, 0.02, 0.0);
+		Vec3 back = here.subtract(getDeltaMovement().scale(0.5));
+		for (Vec3 p : new Vec3[] {here, back}) {
+			server.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.01);
+			server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.01);
+			server.sendParticles(ParticleTypes.ENCHANTED_HIT, p.x, p.y, p.z, 3, 0.15, 0.15, 0.15, 0.0);
+		}
 		if (tickCount % 2 == 0) {
 			drawChain(server, getOwner(), here);
 		}
 	}
 
-	/** A dotted line of grey "links" from the thrower to the anchor. */
+	/** A line of bright "links" from the thrower to the anchor. */
 	private static void drawChain(ServerLevel server, Entity owner, Vec3 end) {
 		if (owner == null || owner.level() != server) {
 			return;
@@ -134,10 +170,10 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		Vec3 start = owner.getEyePosition().subtract(0, 0.55, 0);
 		Vec3 line = end.subtract(start);
 		double length = line.length();
-		if (length < 0.8 || length > 48.0) {
+		if (length < 0.8 || length > 64.0) {
 			return;
 		}
-		int links = Mth.clamp((int) (length / 0.55), 1, 90);
+		int links = Mth.clamp((int) (length / 0.45), 1, 80);
 		for (int i = 1; i < links; i++) {
 			Vec3 p = start.add(line.scale((double) i / links));
 			server.sendParticles(CHAIN_PARTICLE, p.x, p.y, p.z, 1, 0, 0, 0, 0);
@@ -174,13 +210,12 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		DamageSource source = damageSources().thrown(this, owner);
 		target.hurtServer(server, source, DIRECT_DAMAGE);
 
-		if (hasEnchantment(server, AnchorbladeMod.REELING) && owner != null) {
-			// Reel the target in towards the thrower.
-			Vec3 toOwner = owner.getEyePosition().subtract(target.position());
-			double distance = toOwner.length();
-			Vec3 dir = distance < 1.0E-3 ? new Vec3(0, 1, 0) : toOwner.scale(1.0 / distance);
-			double power = Math.min(REEL_STRENGTH, 0.35 + distance * 0.12);
-			launch(target, new Vec3(dir.x * power, dir.y * power + 0.15, dir.z * power));
+		if (hasEnchantment(server, AnchorbladeMod.REELING) && owner instanceof ServerPlayer && target != owner) {
+			// Reeling: drag the creature all the way to the thrower.
+			startMode(Mode.REELING_TARGET);
+			grabbed = target;
+			lastReelDistance = Double.MAX_VALUE;
+			reelStuckTicks = 0;
 		} else {
 			// Shove along the flight direction.
 			Vec3 motion = getDeltaMovement();
@@ -203,13 +238,13 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		Vec3 center = hitResult.getLocation();
 		Entity owner = getOwner();
 
-		if (hasEnchantment(server, AnchorbladeMod.REELING) && owner != null) {
-			// Grapple: pull the thrower towards the block.
-			Vec3 toBlock = center.subtract(owner.getEyePosition());
-			double distance = toBlock.length();
-			Vec3 dir = distance < 1.0E-3 ? new Vec3(0, 1, 0) : toBlock.scale(1.0 / distance);
-			double power = Math.min(REEL_STRENGTH * 1.1, 0.4 + distance * 0.1);
-			launch(owner, new Vec3(dir.x * power, dir.y * power + 0.2, dir.z * power));
+		if (hasEnchantment(server, AnchorbladeMod.REELING) && owner instanceof ServerPlayer) {
+			// Grapple: the anchor sticks in the block and hauls the thrower to it.
+			startMode(Mode.REELING_SELF);
+			anchorPoint = center;
+			lastReelDistance = Double.MAX_VALUE;
+			reelStuckTicks = 0;
+			setPos(center.x, center.y, center.z);
 		} else {
 			shockwave(server, center);
 		}
@@ -221,14 +256,9 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 	protected void onHit(HitResult hitResult) {
 		super.onHit(hitResult);
 
-		// A Maelstrom spin keeps the anchor alive; it is cleaned up when the spin ends.
-		if (whirlTarget != null) {
-			return;
-		}
-
-		if (level() instanceof ServerLevel server) {
-			giveBack(server, hitResult.getLocation());
-			discard();
+		// A plain hit sends the anchor flying back to the thrower. Maelstrom / Reeling already switched modes.
+		if (mode == Mode.FLYING && level() instanceof ServerLevel) {
+			startReturn();
 		}
 	}
 
@@ -251,32 +281,173 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		}
 	}
 
+	// ------------------------------------------------------------------ mode changes
+
+	private void startMode(Mode next) {
+		mode = next;
+		modeTicks = 0;
+		setNoGravity(true);
+		setDeltaMovement(Vec3.ZERO);
+	}
+
+	/** Mjolnir style: fly back to the thrower and get caught. */
+	private void startReturn() {
+		startMode(Mode.RETURNING);
+		grabbed = null;
+		anchorPoint = null;
+	}
+
+	// ------------------------------------------------------------------ returning
+
+	private void tickReturning(ServerLevel server) {
+		Entity owner = getOwner();
+		modeTicks++;
+
+		if (owner == null || !owner.isAlive() || owner.level() != server || modeTicks > MAX_RETURN_TICKS) {
+			// Nobody to catch it: drop it where it is.
+			giveBack(server, position());
+			discard();
+			return;
+		}
+
+		Vec3 goal = owner.getEyePosition().subtract(0, 0.4, 0);
+		Vec3 toOwner = goal.subtract(position());
+		double distance = toOwner.length();
+		double speed = Math.min(RETURN_START_SPEED + modeTicks * RETURN_ACCELERATION, RETURN_MAX_SPEED);
+
+		if (distance <= Math.max(speed, 1.2)) {
+			// Caught.
+			server.playSound(null, owner.getX(), owner.getY(), owner.getZ(),
+					SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5F, 1.8F);
+			giveBack(server, position());
+			discard();
+			return;
+		}
+
+		Vec3 velocity = toOwner.scale(speed / distance);
+		setDeltaMovement(velocity);
+		setPos(getX() + velocity.x, getY() + velocity.y, getZ() + velocity.z);
+		flightTrail(server);
+	}
+
+	// ------------------------------------------------------------------ Reeling: haul the thrower to a block
+
+	private void tickReelSelf(ServerLevel server) {
+		Entity owner = getOwner();
+		modeTicks++;
+
+		if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.level() != server
+				|| anchorPoint == null || modeTicks > REEL_SELF_MAX_TICKS || player.isShiftKeyDown()) {
+			startReturn();
+			return;
+		}
+
+		Vec3 toAnchor = anchorPoint.subtract(player.getEyePosition());
+		double distance = toAnchor.length();
+
+		// Arrived, or wedged against something and not getting any closer.
+		if (distance <= REEL_SELF_ARRIVE_DISTANCE) {
+			startReturn();
+			return;
+		}
+		reelStuckTicks = distance > lastReelDistance - 0.02 ? reelStuckTicks + 1 : 0;
+		lastReelDistance = distance;
+		if (reelStuckTicks > 12) {
+			startReturn();
+			return;
+		}
+
+		double speed = Math.min(REEL_SELF_MAX_SPEED, 0.6 + distance * 0.05);
+		Vec3 velocity = toAnchor.scale(speed / distance);
+		player.setDeltaMovement(velocity);
+		player.fallDistance = 0;
+		player.connection.send(new ClientboundSetEntityMotionPacket(player));
+
+		setDeltaMovement(Vec3.ZERO);
+		setPos(anchorPoint.x, anchorPoint.y, anchorPoint.z);
+		if (modeTicks % 2 == 0) {
+			drawChain(server, player, anchorPoint);
+		}
+		server.sendParticles(ParticleTypes.END_ROD, anchorPoint.x, anchorPoint.y, anchorPoint.z, 1, 0.1, 0.1, 0.1, 0.02);
+	}
+
+	// ------------------------------------------------------------------ Reeling: drag a creature to the thrower
+
+	private void tickReelTarget(ServerLevel server) {
+		Entity owner = getOwner();
+		Entity target = grabbed;
+		modeTicks++;
+
+		if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.level() != server
+				|| target == null || !target.isAlive() || target.level() != server
+				|| modeTicks > REEL_TARGET_MAX_TICKS) {
+			startReturn();
+			return;
+		}
+
+		// Pull it to a spot just in front of the thrower.
+		Vec3 look = player.getLookAngle();
+		Vec3 flatLook = new Vec3(look.x, 0, look.z);
+		flatLook = flatLook.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 0) : flatLook.normalize();
+		Vec3 goal = new Vec3(player.getX() + flatLook.x * 1.6, player.getY(), player.getZ() + flatLook.z * 1.6);
+		Vec3 toGoal = goal.subtract(target.position());
+		double distance = toGoal.length();
+
+		if (distance <= REEL_TARGET_ARRIVE_DISTANCE) {
+			startReturn();
+			return;
+		}
+		reelStuckTicks = distance > lastReelDistance - 0.02 ? reelStuckTicks + 1 : 0;
+		lastReelDistance = distance;
+		if (reelStuckTicks > 12) {
+			startReturn();
+			return;
+		}
+
+		double resistance = 0.0;
+		if (target instanceof LivingEntity living) {
+			resistance = Mth.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
+		}
+		double speed = Math.min(REEL_TARGET_MAX_SPEED, 0.5 + distance * 0.08) * (1.0 - resistance);
+		Vec3 velocity = toGoal.scale(speed / distance);
+		target.setDeltaMovement(velocity);
+		target.fallDistance = 0;
+		if (target instanceof ServerPlayer targetPlayer) {
+			targetPlayer.connection.send(new ClientboundSetEntityMotionPacket(targetPlayer));
+		}
+
+		setDeltaMovement(Vec3.ZERO);
+		Vec3 body = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ());
+		setPos(body.x, body.y, body.z);
+		if (modeTicks % 2 == 0) {
+			drawChain(server, player, body);
+		}
+	}
+
 	// ------------------------------------------------------------------ Maelstrom
 
 	private void startWhirl(ServerLevel server, Entity target) {
-		whirlTarget = target;
-		whirlTicks = 0;
-		setNoGravity(true);
-		setDeltaMovement(Vec3.ZERO);
+		startMode(Mode.WHIRLING);
+		grabbed = target;
 		server.playSound(null, target.getX(), target.getY(), target.getZ(),
 				SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8F, 0.6F);
 	}
 
 	private void tickWhirl(ServerLevel server) {
-		Entity target = whirlTarget;
+		Entity target = grabbed;
 		Entity owner = getOwner();
 
 		// Abort cleanly if anything we rely on went away.
 		if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.level() != server
-				|| !target.isAlive() || target.level() != server) {
-			endWhirl(server);
+				|| target == null || !target.isAlive() || target.level() != server) {
+			startReturn();
 			return;
 		}
 
-		whirlTicks++;
+		modeTicks++;
 
 		// Steer the victim around a circle centred on the thrower.
-		double angle = whirlTicks * (Math.PI * 2.0 * WHIRL_REVOLUTIONS / WHIRL_TICKS);
+		double angle = modeTicks * (Math.PI * 2.0 * WHIRL_REVOLUTIONS / WHIRL_TICKS);
 		Vec3 desired = new Vec3(
 				player.getX() + Math.cos(angle) * WHIRL_RADIUS,
 				player.getY() + 0.4,
@@ -297,16 +468,17 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 
 		// Effects.
 		server.sendParticles(ParticleTypes.CLOUD, body.x, body.y, body.z, 2, 0.2, 0.2, 0.2, 0.02);
-		server.sendParticles(ParticleTypes.ENCHANTED_HIT, body.x, body.y, body.z, 3, 0.25, 0.25, 0.25, 0.0);
-		if (whirlTicks % 2 == 0) {
+		server.sendParticles(ParticleTypes.END_ROD, body.x, body.y, body.z, 2, 0.25, 0.25, 0.25, 0.02);
+		server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, body.x, body.y, body.z, 2, 0.25, 0.25, 0.25, 0.01);
+		if (modeTicks % 2 == 0) {
 			drawChain(server, player, body);
 		}
-		if (whirlTicks % 4 == 0) {
+		if (modeTicks % 4 == 0) {
 			server.playSound(null, player.getX(), player.getY(), player.getZ(),
-					SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.9F, 0.5F + whirlTicks * 0.02F);
+					SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.9F, 0.5F + modeTicks * 0.02F);
 		}
 
-		if (whirlTicks >= WHIRL_TICKS) {
+		if (modeTicks >= WHIRL_TICKS) {
 			fling(server, player, target);
 		}
 	}
@@ -333,13 +505,7 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		}
 
 		impactEffects(server, target.position());
-		endWhirl(server);
-	}
-
-	private void endWhirl(ServerLevel server) {
-		whirlTarget = null;
-		giveBack(server, position());
-		discard();
+		startReturn();
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -371,7 +537,7 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		server.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.3F);
 	}
 
-	/** Returns the anchor to the thrower's inventory, or drops it where it landed. */
+	/** Puts the anchor into the thrower's inventory, or drops it where it is if that's impossible. */
 	private void giveBack(ServerLevel server, Vec3 at) {
 		Entity owner = getOwner();
 
