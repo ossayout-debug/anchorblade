@@ -1,5 +1,12 @@
 {
   "item.anchorblade.anchorblade": "Anchorblade",
+  "item.anchorblade.headedblade": "Headedblade",
+  "item.anchorblade.headedblade_offhand": "Headedblade (Off-hand)",
   "enchantment.anchorblade.reeling": "Reeling",
-  "enchantment.anchorblade.maelstrom": "Maelstrom"
+  "enchantment.anchorblade.maelstrom": "Maelstrom",
+  "enchantment.anchorblade.stun": "Stun",
+  "subtitles.anchorblade.headedblade_hit": "Headedblade slashes",
+  "subtitles.anchorblade.headedblade_ignite": "Headedblade ignites",
+  "subtitles.anchorblade.headedblade_inferno": "Headedblade erupts",
+  "subtitles.anchorblade.headedblade_stun": "Headedblade stuns"
 }

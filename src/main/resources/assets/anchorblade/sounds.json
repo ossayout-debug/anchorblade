@@ -1,0 +1,18 @@
+{
+  "headedblade_hit": {
+    "subtitle": "subtitles.anchorblade.headedblade_hit",
+    "sounds": ["anchorblade:headedblade_hit"]
+  },
+  "headedblade_ignite": {
+    "subtitle": "subtitles.anchorblade.headedblade_ignite",
+    "sounds": ["anchorblade:headedblade_ignite"]
+  },
+  "headedblade_inferno": {
+    "subtitle": "subtitles.anchorblade.headedblade_inferno",
+    "sounds": ["anchorblade:headedblade_inferno"]
+  },
+  "headedblade_stun": {
+    "subtitle": "subtitles.anchorblade.headedblade_stun",
+    "sounds": ["anchorblade:headedblade_stun"]
+  }
+}

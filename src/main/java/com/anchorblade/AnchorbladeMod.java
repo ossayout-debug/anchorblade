@@ -1,5 +1,8 @@
 package com.anchorblade;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.registries.Registries;
@@ -10,14 +13,15 @@ import net.minecraft.world.item.enchantment.Enchantment;
 
 public class AnchorbladeMod implements ModInitializer {
 	public static final String MOD_ID = "anchorblade";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	/** Data-driven enchantment (see data/anchorblade/enchantment/reeling.json). Behaviour is implemented in AnchorbladeEntity. */
+	/** Data-driven enchantments (see data/anchorblade/enchantment/*.json). Behaviour is implemented in code. */
 	public static final ResourceKey<Enchantment> REELING =
 			ResourceKey.create(Registries.ENCHANTMENT, id("reeling"));
-
-	/** Data-driven enchantment (see data/anchorblade/enchantment/maelstrom.json). Behaviour is implemented in AnchorbladeEntity. */
 	public static final ResourceKey<Enchantment> MAELSTROM =
 			ResourceKey.create(Registries.ENCHANTMENT, id("maelstrom"));
+	public static final ResourceKey<Enchantment> STUN =
+			ResourceKey.create(Registries.ENCHANTMENT, id("stun"));
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -25,10 +29,14 @@ public class AnchorbladeMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModSounds.init();
 		ModItems.init();
 		ModEntityTypes.init();
+		HeadedbladeEvents.register();
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> output.accept(ModItems.ANCHORBLADE));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
+				.register(output -> output.accept(ModItems.HEADEDBLADE));
 	}
 }

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "anchorblade:reeling",
-    "anchorblade:maelstrom"
+    "anchorblade:maelstrom",
+    "anchorblade:stun"
   ]
 }
