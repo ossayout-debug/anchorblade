@@ -22,6 +22,8 @@ public final class ModItems {
 			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("headedblade"));
 	public static final ResourceKey<Item> HEADEDBLADE_OFFHAND_KEY =
 			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("headedblade_offhand"));
+	public static final ResourceKey<Item> CHAIN_LINK_KEY =
+			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("chain_link"));
 
 	// Netherite-tier pickaxe stats (mining + melee), plus the throw behaviour from AnchorbladeItem.
 	// Swings use the spear-style "stab" animation (vanilla swing_animation component).
@@ -51,6 +53,13 @@ public final class ModItems {
 			HEADEDBLADE_OFFHAND_KEY,
 			properties -> new HeadedbladeItem(properties, true),
 			new Item.Properties().stacksTo(1)
+	);
+
+	// Only used to draw the visible chain behind the thrown anchor (experimental chain build). Not in any creative tab.
+	public static final Item CHAIN_LINK = register(
+			CHAIN_LINK_KEY,
+			Item::new,
+			new Item.Properties()
 	);
 
 	/**

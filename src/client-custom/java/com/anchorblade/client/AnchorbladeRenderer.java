@@ -12,8 +12,9 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 
 /**
- * EXPERIMENTAL. Vanilla's thrown-item renderer always turns the item to face the camera (a flat "sprite").
- * This one keeps the item's 3D model and turns it so its top (the flukes) points along the flight path, like a spear.
+ * EXPERIMENTAL. Vanilla's thrown-item renderer always turns the item to face the camera.
+ * This one turns the flat anchor sprite so its top (the flukes) points along the flight path, like a thrown spear.
+ * The sprite is drawn twice, crossed, so it is visible from every side (like an arrow).
  */
 public class AnchorbladeRenderer extends ThrownItemRenderer<AnchorbladeEntity> {
 	/** No overlay tint (vanilla OverlayTexture.NO_OVERLAY, written out to avoid another import). */
@@ -51,9 +52,11 @@ public class AnchorbladeRenderer extends ThrownItemRenderer<AnchorbladeEntity> {
 
 		poseStack.pushPose();
 		poseStack.translate(0.0F, state.boundingBoxHeight / 2.0F, 0.0F);
-		// Projectile convention: yaw = atan2(x, z), pitch up = positive. The model's +Y (flukes) is turned onto the flight direction.
+		// Projectile convention: yaw = atan2(x, z), pitch up = positive. The sprite's +Y (flukes) is turned onto the flight direction.
 		poseStack.mulPose(Axis.YP.rotationDegrees(anchorState.yaw));
 		poseStack.mulPose(Axis.XP.rotationDegrees(90.0F - anchorState.pitch));
+		state.item.submit(poseStack, collector, state.lightCoords, NO_OVERLAY, state.outlineColor);
+		poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
 		state.item.submit(poseStack, collector, state.lightCoords, NO_OVERLAY, state.outlineColor);
 		poseStack.popPose();
 	}
