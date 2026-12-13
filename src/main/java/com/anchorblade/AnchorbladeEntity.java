@@ -327,7 +327,15 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		Vec3 velocity = toOwner.scale(speed / distance);
 		setDeltaMovement(velocity);
 		setPos(getX() + velocity.x, getY() + velocity.y, getZ() + velocity.z);
+		faceMotion(velocity);
 		flightTrail(server);
+	}
+
+	/** Points the anchor along its flight path (same convention vanilla projectiles use: yaw = atan2(x, z), pitch up = positive). */
+	private void faceMotion(Vec3 velocity) {
+		double horizontal = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+		setYRot((float) (Math.atan2(velocity.x, velocity.z) * (180.0D / Math.PI)));
+		setXRot((float) (Math.atan2(velocity.y, horizontal) * (180.0D / Math.PI)));
 	}
 
 	// ------------------------------------------------------------------ Reeling: haul the thrower to a block

@@ -25,6 +25,12 @@ loom {
 	}
 }
 
+// Experimental build: ./gradlew build -PcustomRender=true  (or: gradle build -PcustomRender=true)
+// uses src/client-custom/java instead of src/client/java, which adds a spear-style thrown-anchor renderer.
+if (project.hasProperty('customRender')) {
+	sourceSets.client.java.setSrcDirs(['src/client-custom/java'])
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
