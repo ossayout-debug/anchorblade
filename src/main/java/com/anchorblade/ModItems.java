@@ -22,6 +22,8 @@ public final class ModItems {
 			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("headedblade"));
 	public static final ResourceKey<Item> HEADEDBLADE_OFFHAND_KEY =
 			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("headedblade_offhand"));
+	public static final ResourceKey<Item> END_HALBERD_KEY =
+			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("end_halberd"));
 	public static final ResourceKey<Item> CHAIN_LINK_KEY =
 			ResourceKey.create(Registries.ITEM, AnchorbladeMod.id("chain_link"));
 
@@ -53,6 +55,15 @@ public final class ModItems {
 			HEADEDBLADE_OFFHAND_KEY,
 			properties -> new HeadedbladeItem(properties, true),
 			new Item.Properties().stacksTo(1)
+	);
+
+	// A big netherite-tier axe with a very slow swing: 14 damage, one attack every 3 seconds (attack speed 0.33/s).
+	// Built with Item.Properties#axe, so it breaks shields like a normal axe, counts as an axe for enchanting and
+	// is enchantable like one. The Endurance enchantment (data/anchorblade/enchantment/endurance.json) adds armor while held.
+	public static final Item END_HALBERD = register(
+			END_HALBERD_KEY,
+			Item::new,
+			new Item.Properties().axe(ToolMaterial.NETHERITE, 9.0F, -3.667F)
 	);
 
 	// Only used to draw the visible chain behind the thrown anchor (experimental chain build). Not in any creative tab.

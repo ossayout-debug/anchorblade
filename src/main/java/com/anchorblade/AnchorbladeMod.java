@@ -37,6 +37,9 @@ public class AnchorbladeMod implements ModInitializer {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> output.accept(ModItems.ANCHORBLADE));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
-				.register(output -> output.accept(ModItems.HEADEDBLADE));
+				.register(output -> {
+					output.accept(ModItems.HEADEDBLADE);
+					output.accept(ModItems.END_HALBERD);
+				});
 	}
 }

@@ -15,7 +15,7 @@
       "com.anchorblade.AnchorbladeMod"
     ],
     "client": [
-      "com.anchorblade.client.AnchorbladeClient"
+      "com.anchorblade.client.AnchorbladeClient"${extra_client_entrypoints}
     ]
   },
   "depends": {

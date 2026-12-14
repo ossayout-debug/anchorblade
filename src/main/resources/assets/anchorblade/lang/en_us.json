@@ -9,5 +9,7 @@
   "subtitles.anchorblade.headedblade_ignite": "Headedblade ignites",
   "subtitles.anchorblade.headedblade_inferno": "Headedblade erupts",
   "subtitles.anchorblade.headedblade_stun": "Headedblade stuns",
-  "item.anchorblade.chain_link": "Chain Link"
+  "item.anchorblade.chain_link": "Chain Link",
+  "item.anchorblade.end_halberd": "End Halberd",
+  "enchantment.anchorblade.endurance": "Endurance"
 }
