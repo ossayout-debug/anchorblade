@@ -13,7 +13,10 @@ jobs:
             args: ""
             experimental: false
           - name: spear-throw
-            args: "-PcustomRender=true"
+            args: "-PcustomRender=spear"
+            experimental: true
+          - name: spear-chain
+            args: "-PcustomRender=chain"
             experimental: true
     steps:
       - uses: actions/checkout@v4
