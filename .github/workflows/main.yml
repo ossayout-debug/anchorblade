@@ -18,6 +18,12 @@ jobs:
           - name: spear-chain
             args: "-PcustomRender=chain"
             experimental: true
+          - name: hud
+            args: "-Phud=true"
+            experimental: true
+          - name: full
+            args: "-PcustomRender=chain -Phud=true"
+            experimental: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
