@@ -25,10 +25,13 @@ loom {
 	}
 }
 
-// Experimental build: ./gradlew build -PcustomRender=true  (or: gradle build -PcustomRender=true)
-// uses src/client-custom/java instead of src/client/java, which adds a spear-style thrown-anchor renderer.
+// Experimental builds:
+//   gradle build -PcustomRender=spear   uses src/client-custom/java (thrown anchor points along its flight path)
+//   gradle build -PcustomRender=chain   uses src/client-chain/java  (same, plus a visible chain to your hand)
+// Without the property the normal client sources in src/client/java are used.
 if (project.hasProperty('customRender')) {
-	sourceSets.client.java.setSrcDirs(['src/client-custom/java'])
+	def dir = project.property('customRender') == 'chain' ? 'src/client-chain/java' : 'src/client-custom/java'
+	sourceSets.client.java.setSrcDirs([dir])
 }
 
 dependencies {
@@ -37,12 +40,20 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// Optional HUD build: gradle build -Phud=true adds src/client-hud/java (a green second armor bar) and its entrypoint.
+def extraClientEntrypoints = ''
+if (project.hasProperty('hud')) {
+	sourceSets.client.java.srcDir('src/client-hud/java')
+	extraClientEntrypoints = ',"com.anchorblade.client.GreenArmorHud"'
+}
+
 processResources {
 	def version = project.version
 	inputs.property "version", version
+	inputs.property "extra_client_entrypoints", extraClientEntrypoints
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand "version": version, "extra_client_entrypoints": extraClientEntrypoints
 	}
 }
 
