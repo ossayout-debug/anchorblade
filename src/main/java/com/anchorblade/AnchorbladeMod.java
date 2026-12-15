@@ -22,6 +22,8 @@ public class AnchorbladeMod implements ModInitializer {
 			ResourceKey.create(Registries.ENCHANTMENT, id("maelstrom"));
 	public static final ResourceKey<Enchantment> STUN =
 			ResourceKey.create(Registries.ENCHANTMENT, id("stun"));
+	public static final ResourceKey<Enchantment> RANDOMIZER =
+			ResourceKey.create(Registries.ENCHANTMENT, id("randomizer"));
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -33,6 +35,7 @@ public class AnchorbladeMod implements ModInitializer {
 		ModItems.init();
 		ModEntityTypes.init();
 		HeadedbladeEvents.register();
+		HalberdEvents.register();
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> output.accept(ModItems.ANCHORBLADE));

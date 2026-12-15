@@ -43,8 +43,8 @@ import net.minecraft.world.phys.Vec3;
  * - Hits an entity: damage + a big shove along the flight direction.
  * - Hits a block: shockwave that knocks back every living entity in a radius (including the thrower,
  *   so throwing it at your own feet launches you - "pogo jumping").
- * - Reeling: entity hit = damage, then the creature is dragged to you. Block hit = the anchor sticks and
- *   you are hauled all the way to it (sneak to let go early).
+ * - Reeling: entity hit = damage, then the creature is dragged to you. Block hit = the anchor sticks, you are hauled
+ *   towards it faster and faster and FLUNG onwards when you arrive (sneak to let go early).
  * - Maelstrom: hooks the hit creature, swings it around you for 2 seconds, then hurls it about 15 blocks
  *   in the direction you are looking for 10 damage (5 hearts). 60 second cooldown per player.
  */
@@ -64,8 +64,10 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 
 	// ---- Reeling tuning
 	private static final int REEL_SELF_MAX_TICKS = 80;          // longest haul to a block (4 seconds)
-	private static final double REEL_SELF_MAX_SPEED = 1.25D;
-	private static final double REEL_SELF_ARRIVE_DISTANCE = 2.0D;
+	private static final double REEL_SELF_MAX_SPEED = 1.9D;
+	private static final double REEL_SELF_ARRIVE_DISTANCE = 2.6D;
+	private static final double REEL_FLING_KEEP = 0.95D;         // how much of the built-up speed the fling keeps
+	private static final double REEL_FLING_BOOST = 0.4D;         // extra upward kick so you sail over the anchor point
 	private static final int REEL_TARGET_MAX_TICKS = 40;
 	private static final double REEL_TARGET_MAX_SPEED = 1.2D;
 	private static final double REEL_TARGET_ARRIVE_DISTANCE = 1.2D;
@@ -100,6 +102,7 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 	private Entity grabbed;      // creature being whirled / reeled in
 	private Vec3 anchorPoint;    // block position we are hauling the thrower towards
 	private double lastReelDistance;
+	private double reelSpeed;
 	private int reelStuckTicks;
 
 	public AnchorbladeEntity(EntityType<? extends ThrowableItemProjectile> type, Level level) {
@@ -241,6 +244,7 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 		if (hasEnchantment(server, AnchorbladeMod.REELING) && owner instanceof ServerPlayer) {
 			// Grapple: the anchor sticks in the block and hauls the thrower to it.
 			startMode(Mode.REELING_SELF);
+			reelSpeed = 0.0D;
 			anchorPoint = center;
 			lastReelDistance = Double.MAX_VALUE;
 			reelStuckTicks = 0;
@@ -352,12 +356,23 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 
 		Vec3 toAnchor = anchorPoint.subtract(player.getEyePosition());
 		double distance = toAnchor.length();
+		Vec3 dir = distance < 1.0E-3 ? new Vec3(0, 1, 0) : toAnchor.scale(1.0 / distance);
 
-		// Arrived, or wedged against something and not getting any closer.
+		// Arrived: let go and FLING the thrower onwards with all the speed they built up.
 		if (distance <= REEL_SELF_ARRIVE_DISTANCE) {
+			Vec3 velocity = new Vec3(
+					dir.x * reelSpeed * REEL_FLING_KEEP,
+					dir.y * reelSpeed * REEL_FLING_KEEP + REEL_FLING_BOOST,
+					dir.z * reelSpeed * REEL_FLING_KEEP);
+			player.setDeltaMovement(velocity);
+			player.fallDistance = 0;
+			player.connection.send(new ClientboundSetEntityMotionPacket(player));
+			impactEffects(server, player.position());
 			startReturn();
 			return;
 		}
+
+		// Wedged against something and not getting any closer.
 		reelStuckTicks = distance > lastReelDistance - 0.02 ? reelStuckTicks + 1 : 0;
 		lastReelDistance = distance;
 		if (reelStuckTicks > 12) {
@@ -365,8 +380,9 @@ public class AnchorbladeEntity extends ThrowableItemProjectile {
 			return;
 		}
 
-		double speed = Math.min(REEL_SELF_MAX_SPEED, 0.6 + distance * 0.05);
-		Vec3 velocity = toAnchor.scale(speed / distance);
+		// Accelerate the whole way: the faster the pull, the harder the fling at the end.
+		reelSpeed = Math.min(REEL_SELF_MAX_SPEED, 0.8 + modeTicks * 0.12);
+		Vec3 velocity = dir.scale(reelSpeed);
 		player.setDeltaMovement(velocity);
 		player.fallDistance = 0;
 		player.connection.send(new ClientboundSetEntityMotionPacket(player));
