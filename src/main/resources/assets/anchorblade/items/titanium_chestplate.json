@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "anchorblade:item/titanium_chestplate"
+    "model": "anchorblade:item/titanium_chestplate",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 15265528
+      }
+    ]
   }
 }

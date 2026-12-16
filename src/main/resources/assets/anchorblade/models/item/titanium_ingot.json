@@ -1,25 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "anchorblade:item/titanium_ingot"
-  },
-  "display": {
-    "gui": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "translation": [
-        -0.52,
-        1.56,
-        0
-      ],
-      "scale": [
-        1.04,
-        1.04,
-        1.04
-      ]
-    }
+    "layer0": "minecraft:item/netherite_ingot"
   }
 }

@@ -1,25 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "anchorblade:item/titanium_chestplate"
-  },
-  "display": {
-    "gui": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "translation": [
-        -0.0,
-        -1.114,
-        0
-      ],
-      "scale": [
-        1.114,
-        1.114,
-        1.114
-      ]
-    }
+    "layer0": "minecraft:item/netherite_chestplate"
   }
 }

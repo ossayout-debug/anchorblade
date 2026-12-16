@@ -2,17 +2,26 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "anchorblade:titanium"
+        "texture": "minecraft:netherite",
+        "dyeable": {
+          "color_when_undyed": -1511688
+        }
       }
     ],
     "humanoid_baby": [
       {
-        "texture": "anchorblade:titanium"
+        "texture": "minecraft:netherite",
+        "dyeable": {
+          "color_when_undyed": -1511688
+        }
       }
     ],
     "humanoid_leggings": [
       {
-        "texture": "anchorblade:titanium"
+        "texture": "minecraft:netherite",
+        "dyeable": {
+          "color_when_undyed": -1511688
+        }
       }
     ]
   }

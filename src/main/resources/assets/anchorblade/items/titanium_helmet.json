@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "anchorblade:item/titanium_helmet"
+    "model": "anchorblade:item/titanium_helmet",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 15265528
+      }
+    ]
   }
 }
