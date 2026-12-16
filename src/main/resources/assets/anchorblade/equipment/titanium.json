@@ -2,25 +2,25 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "minecraft:netherite",
+        "texture": "minecraft:iron",
         "dyeable": {
-          "color_when_undyed": -1511688
+          "color_when_undyed": -3879978
         }
       }
     ],
     "humanoid_baby": [
       {
-        "texture": "minecraft:netherite",
+        "texture": "minecraft:iron",
         "dyeable": {
-          "color_when_undyed": -1511688
+          "color_when_undyed": -3879978
         }
       }
     ],
     "humanoid_leggings": [
       {
-        "texture": "minecraft:netherite",
+        "texture": "minecraft:iron",
         "dyeable": {
-          "color_when_undyed": -1511688
+          "color_when_undyed": -3879978
         }
       }
     ]
