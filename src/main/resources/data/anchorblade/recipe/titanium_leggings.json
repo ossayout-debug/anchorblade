@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "III",
+    "I I",
+    "I I"
+  ],
+  "key": {
+    "I": "anchorblade:titanium_ingot"
+  },
+  "result": {
+    "id": "anchorblade:titanium_leggings",
+    "count": 1
+  }
+}

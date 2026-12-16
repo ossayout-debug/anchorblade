@@ -12,5 +12,10 @@
   "item.anchorblade.chain_link": "Chain Link",
   "item.anchorblade.end_halberd": "End Halberd",
   "enchantment.anchorblade.endurance": "Endurance",
-  "enchantment.anchorblade.randomizer": "Randomizer"
+  "enchantment.anchorblade.randomizer": "Randomizer",
+  "item.anchorblade.titanium_ingot": "Titanium Ingot",
+  "item.anchorblade.titanium_helmet": "Titanium Helmet",
+  "item.anchorblade.titanium_chestplate": "Titanium Chestplate",
+  "item.anchorblade.titanium_leggings": "Titanium Leggings",
+  "item.anchorblade.titanium_boots": "Titanium Boots"
 }

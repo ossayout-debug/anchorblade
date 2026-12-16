@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "minecraft:iron_ingot",
+    "minecraft:diamond"
+  ],
+  "result": {
+    "id": "anchorblade:titanium_ingot",
+    "count": 2
+  }
+}

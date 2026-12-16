@@ -36,6 +36,7 @@ public class AnchorbladeMod implements ModInitializer {
 		ModEntityTypes.init();
 		HeadedbladeEvents.register();
 		HalberdEvents.register();
+		TitaniumEvents.register();
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> output.accept(ModItems.ANCHORBLADE));
@@ -43,6 +44,12 @@ public class AnchorbladeMod implements ModInitializer {
 				.register(output -> {
 					output.accept(ModItems.HEADEDBLADE);
 					output.accept(ModItems.END_HALBERD);
+					output.accept(ModItems.TITANIUM_HELMET);
+					output.accept(ModItems.TITANIUM_CHESTPLATE);
+					output.accept(ModItems.TITANIUM_LEGGINGS);
+					output.accept(ModItems.TITANIUM_BOOTS);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
+				.register(output -> output.accept(ModItems.TITANIUM_INGOT));
 	}
 }

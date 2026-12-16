@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "anchorblade:titanium"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "anchorblade:titanium"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "anchorblade:titanium"
+      }
+    ]
+  }
+}

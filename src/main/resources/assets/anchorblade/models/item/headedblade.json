@@ -2,5 +2,24 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "anchorblade:item/headedblade"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        1.56,
+        1.56,
+        0
+      ],
+      "scale": [
+        1.248,
+        1.248,
+        1.248
+      ]
+    }
   }
 }
