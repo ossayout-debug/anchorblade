@@ -17,5 +17,7 @@
   "item.anchorblade.titanium_helmet": "Titanium Helmet",
   "item.anchorblade.titanium_chestplate": "Titanium Chestplate",
   "item.anchorblade.titanium_leggings": "Titanium Leggings",
-  "item.anchorblade.titanium_boots": "Titanium Boots"
+  "item.anchorblade.titanium_boots": "Titanium Boots",
+  "enchantment.anchorblade.shadows": "Shadows",
+  "entity.anchorblade.shadow_clone": "Shadow"
 }

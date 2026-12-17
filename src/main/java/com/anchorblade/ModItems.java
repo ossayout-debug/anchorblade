@@ -74,7 +74,7 @@ public final class ModItems {
 	// 1 base + 4 netherite + 13 = 18 damage.
 	public static final Item END_HALBERD = register(
 			END_HALBERD_KEY,
-			Item::new,
+			EndHalberdItem::new,
 			withComponent(
 					new Item.Properties().axe(ToolMaterial.NETHERITE, 13.0F, -3.667F),
 					DataComponents.ATTACK_RANGE,

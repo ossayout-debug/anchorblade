@@ -22,6 +22,8 @@ public class AnchorbladeMod implements ModInitializer {
 			ResourceKey.create(Registries.ENCHANTMENT, id("maelstrom"));
 	public static final ResourceKey<Enchantment> STUN =
 			ResourceKey.create(Registries.ENCHANTMENT, id("stun"));
+	public static final ResourceKey<Enchantment> SHADOWS =
+			ResourceKey.create(Registries.ENCHANTMENT, id("shadows"));
 	public static final ResourceKey<Enchantment> RANDOMIZER =
 			ResourceKey.create(Registries.ENCHANTMENT, id("randomizer"));
 

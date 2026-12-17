@@ -25,14 +25,17 @@ loom {
 	}
 }
 
-// Experimental builds:
-//   gradle build -PcustomRender=spear   uses src/client-custom/java (thrown anchor points along its flight path)
-//   gradle build -PcustomRender=chain   uses src/client-chain/java  (same, plus a visible chain to your hand)
-// Without the property the normal client sources in src/client/java are used.
-if (project.hasProperty('customRender')) {
-	def dir = project.property('customRender') == 'chain' ? 'src/client-chain/java' : 'src/client-custom/java'
-	sourceSets.client.java.setSrcDirs([dir])
-}
+// Optional experimental client features, each switched on with a Gradle property (they can be combined):
+//   -PcustomRender=spear   thrown anchor points along its flight path        (src/client-custom/java)
+//   -PcustomRender=chain   same, plus a visible chain to your hand            (src/client-chain/java)
+//   -Pshadow=dark          the shadows look like dark silhouettes, not zombies (src/client-shadow-dark/java)
+//   -Phud=true             green second armor bar                              (src/client-hud/java)
+// Without any property the plain client sources are used.
+def customRender = project.findProperty('customRender')
+def clientDirs = []
+clientDirs << (customRender == 'chain' ? 'src/client-chain/java' : (customRender != null ? 'src/client-custom/java' : 'src/client/java'))
+clientDirs << (project.hasProperty('shadow') ? 'src/client-shadow-dark/java' : 'src/client-shadow-stock/java')
+sourceSets.client.java.setSrcDirs(clientDirs)
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

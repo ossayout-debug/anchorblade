@@ -11,5 +11,6 @@ public class AnchorbladeClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		// The thrown anchor is drawn using the item's own model.
 		EntityRenderers.register(ModEntityTypes.ANCHORBLADE, ThrownItemRenderer::new);
+		ShadowRendering.register();
 	}
 }

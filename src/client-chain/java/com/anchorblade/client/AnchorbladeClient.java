@@ -10,5 +10,6 @@ public class AnchorbladeClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		EntityRenderers.register(ModEntityTypes.ANCHORBLADE, AnchorbladeRenderer::new);
+		ShadowRendering.register();
 	}
 }
