@@ -30,7 +30,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unpack the project
-        run: unzip -o -q anchorblade-fabric-26.2-source.zip
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No .zip file found at the top level of the repository."
+            ls -la
+            exit 1
+          fi
+          mkdir -p project
+          unzip -o -q "${zips[0]}" -d project
+          dir=$(dirname "$(find project -name build.gradle | head -1)")
+          echo "Project folder: $dir"
+          echo "PROJECT_DIR=$dir" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,11 +51,11 @@ jobs:
         with:
           gradle-version: current
       - name: Build
-        working-directory: anchorblade
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle build --no-daemon ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         with:
           name: anchorblade-jar-${{ matrix.name }}
           path: |
-            anchorblade/build/libs/*.jar
-            !anchorblade/build/libs/*-sources.jar
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+            !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar
